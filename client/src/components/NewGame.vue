@@ -104,6 +104,7 @@ function onFirstPlayChoice(wantsTutorial: boolean) {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
+	margin-top: 50px;
 
 	.new-game-item {
 		width: 600px;

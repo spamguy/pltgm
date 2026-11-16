@@ -1,14 +1,32 @@
 <script setup lang="ts">
 import { useGameStore } from '@/store/game';
-import { computed } from 'vue';
+import { computed, useTemplateRef, watch } from 'vue';
 import GuessForm from './GuessForm.vue';
 import LicensePlate from './LicensePlate.vue';
 import ScoreCounter from './ScoreCounter.vue';
+import GuessLogItem from './GuessLogItem.vue';
+import { useScroll } from '@vueuse/core';
 
 const gameStore = useGameStore();
 const formattedTimer = computed(() => `${(gameStore.timer / 1000).toFixed(1)}s`);
 
 const timerProgress = computed(() => Math.min((gameStore.timer / 60000) * 100, 100));
+
+// Scroll to bottom when guessing.
+const logEl = useTemplateRef<HTMLElement>('log');
+const { y, arrivedState } = useScroll(logEl);
+
+// Fade the topmost log items once the log has overflowed and been scrolled off the top.
+// Without overflow, y stays 0 and arrivedState.top stays true.
+const isLogFaded = computed(() => !arrivedState.top);
+
+watch(
+	() => gameStore.results.length,
+	() => {
+		y.value = logEl.value?.scrollHeight ?? 0;
+	},
+	{ flush: 'post' },
+);
 </script>
 
 <template>
@@ -35,7 +53,25 @@ const timerProgress = computed(() => Math.min((gameStore.timer / 60000) * 100, 1
 		</div>
 	</div>
 
-	<GuessForm />
+	<div class="lower-container">
+		<div class="guess-container">
+			<GuessForm />
+		</div>
+
+		<div class="log-wrapper">
+			<span v-show="isLogFaded" class="log-caret" aria-hidden="true"></span>
+
+			<div class="log-container" :class="{ faded: isLogFaded }" ref="log">
+				<TransitionGroup name="log">
+					<GuessLogItem
+						v-for="(g, index) in gameStore.results"
+						:guess="g"
+						v-bind:key="index"
+					></GuessLogItem>
+				</TransitionGroup>
+			</div>
+		</div>
+	</div>
 </template>
 
 <style lang="css">
@@ -44,9 +80,7 @@ const timerProgress = computed(() => Math.min((gameStore.timer / 60000) * 100, 1
 	flex-wrap: wrap;
 	container-type: inline-size;
 	width: 100%;
-	max-width: 1100px;
-	margin: 0 auto;
-	padding: 20px;
+	padding: 50px;
 	gap: 20px;
 
 	.plate-container {
@@ -128,8 +162,8 @@ const timerProgress = computed(() => Math.min((gameStore.timer / 60000) * 100, 1
 				rotate(calc(-1 * var(--timer-angle)));
 			display: inline-block;
 			white-space: nowrap;
-			font-size: 14pt;
-			font-weight: 600;
+			font-size: 10pt;
+			font-weight: 300;
 		}
 	}
 
@@ -144,6 +178,84 @@ const timerProgress = computed(() => Math.min((gameStore.timer / 60000) * 100, 1
 
 		.status-container .timer-ring,
 		.status-container .timer-label-wrap {
+			display: none;
+		}
+	}
+}
+
+.lower-container {
+	width: 100%;
+	display: flex;
+	container-type: inline-size;
+
+	.guess-container {
+		flex: 0 0 75%;
+		min-width: 0;
+	}
+
+	.log-wrapper {
+		position: relative;
+		flex: 0 0 25%;
+		min-width: 0;
+	}
+
+	.log-caret {
+		position: absolute;
+		top: 4px;
+		left: 50%;
+		z-index: 1;
+		width: 10px;
+		height: 10px;
+		border-top: 2px solid currentColor;
+		border-left: 2px solid currentColor;
+		transform: translateX(-50%) rotate(45deg);
+		pointer-events: none;
+	}
+
+	.log-container {
+		display: flex;
+		flex-direction: column;
+		overflow-y: scroll;
+		height: 150px;
+
+		/* Hide scrollbar. */
+		overflow: auto;
+		scrollbar-width: none;
+		-ms-overflow-style: none;
+
+		&::-webkit-scrollbar {
+			display: none; /* Older Chrome, Safari, and Opera */
+		}
+
+		&.faded {
+			mask-image: linear-gradient(to bottom, transparent, black 80px);
+			-webkit-mask-image: linear-gradient(to bottom, transparent, black 80px);
+		}
+
+		/* Existing items slide up (FLIP via TransitionGroup); new items slide in from the right. */
+		.log-move,
+		.log-enter-active {
+			transition: transform 250ms ease-out;
+		}
+
+		.log-enter-from {
+			transform: translateX(100%);
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.log-move,
+			.log-enter-active {
+				transition: none;
+			}
+		}
+	}
+
+	@container (width < 900px) {
+		.guess-container {
+			flex-basis: 100%;
+		}
+
+		.log-wrapper {
 			display: none;
 		}
 	}

@@ -22,31 +22,43 @@ describe('GuessForm', () => {
 		expect(wrapper.find("button[type='submit']")).toBeDefined();
 	});
 
+	it('blocks non-alphabetic characters', async () => {
+		wrapper = buildWrapper();
+
+		const guessField = wrapper.find<HTMLInputElement>("input[type='text']");
+		await guessField.setValue('what');
+		await guessField.trigger('input');
+		expect(guessField.element.value).toBe('what');
+		await guessField.setValue('?');
+		await guessField.trigger('input');
+		expect(guessField.element.value).toBe('what');
+	});
+
 	describe('submission', () => {
-		it('submits but escapes early if the field is blank', () => {
+		it('submits but escapes early if the field is blank', async () => {
 			wrapper = buildWrapper(baseStore);
 
 			const guessField = wrapper.get("input[type='text']");
 			expect(guessField.text()).toBe('');
-			wrapper.get('form').trigger('submit');
+			await wrapper.get('form').trigger('submit');
 			expect(socket.emit).not.toHaveBeenCalled();
 		});
 
-		it('submits but escapes early if no game is stored', () => {
+		it('submits but escapes early if no game is stored', async () => {
 			wrapper = buildWrapper();
 
 			const guessField = wrapper.get("input[type='text']");
 			guessField.setValue('syphilis');
-			wrapper.get('form').trigger('submit');
+			await wrapper.get('form').trigger('submit');
 			expect(socket.emit).not.toHaveBeenCalled();
 		});
 
-		it('sends guesses to the server via socket', () => {
+		it('sends guesses to the server via socket', async () => {
 			wrapper = buildWrapper(baseStore);
 
 			const guessField = wrapper.get("input[type='text']");
 			guessField.setValue('syphilis');
-			wrapper.get('form').trigger('submit');
+			await wrapper.get('form').trigger('submit');
 			expect(socket.emit).toHaveBeenCalledWith(SOCKETS.WORD_CHECK, {
 				gameId: baseStore.game?.id,
 				word: 'syphilis',

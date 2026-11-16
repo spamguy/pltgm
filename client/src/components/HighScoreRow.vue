@@ -143,6 +143,7 @@ td {
 
 	.plate {
 		width: 100px;
+		margin-right: 20px;
 	}
 }
 </style>

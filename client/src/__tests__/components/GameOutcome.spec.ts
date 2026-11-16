@@ -38,7 +38,7 @@ describe('GameOutcome', () => {
 		wrapper = buildWrapper();
 		const store = useGameStore();
 
-		wrapper.get('.continue button').trigger('click');
+		wrapper.get('.continue .sign').trigger('click');
 		expect(store.$reset).toHaveBeenCalledOnce();
 	});
 });

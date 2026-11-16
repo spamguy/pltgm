@@ -59,7 +59,11 @@ describe('Word features', () => {
 
 		expect(socket.emit).toHaveBeenCalledWith(SOCKETS.GAME_SCORE, config.GAME.score + 6);
 		expect(socket.emit).toHaveBeenCalledWith(SOCKETS.GAME_PING, config.REMAINING);
-		expect(socket.emit).toHaveBeenCalledWith(SOCKETS.WORD_CHECK_RESULT, ['beaten', 'ok']);
+		expect(socket.emit).toHaveBeenCalledWith(SOCKETS.WORD_CHECK_RESULT, {
+			guessWord: 'beaten',
+			result: 'ok',
+			score𝚫: 6,
+		});
 	});
 
 	it('does not emit to a socket that connected later', async () => {
@@ -72,5 +76,18 @@ describe('Word features', () => {
 
 		expect(socketA.emit).toHaveBeenCalledWith(SOCKETS.GAME_SCORE, expect.any(Number));
 		expect(socketB.emit).not.toHaveBeenCalled();
+	});
+
+	it('strips casing from guesses', async () => {
+		const socket = mockSocket();
+		registerWordHandlers(socket as unknown as Socket);
+
+		await checkWordOn(socket, 'BEateN');
+
+		expect(socket.emit).toHaveBeenCalledWith(SOCKETS.WORD_CHECK_RESULT, {
+			guessWord: 'beaten',
+			result: 'ok',
+			score𝚫: 6,
+		});
 	});
 });

@@ -34,7 +34,7 @@ onUnmounted(() => {
 
 		<footer>
 			&copy; 2026 Will Oram. All resemblence to actual license plates, living or dead, is purely
-			coincidental. Do not play while driving.
+			coincidental.
 		</footer>
 	</div>
 </template>
@@ -43,8 +43,6 @@ onUnmounted(() => {
 .app-root {
 	display: flex;
 	flex-direction: column;
-	align-items: center;
-	justify-content: center;
 	height: 100vh;
 	overflow: hidden;
 	position: relative;
@@ -53,6 +51,10 @@ onUnmounted(() => {
 	footer {
 		position: absolute;
 		bottom: 10px;
+		text-align: center;
+		width: 100%;
+		font-weight: 300;
+		font-size: 9pt;
 	}
 }
 </style>
